@@ -1,1 +1,42 @@
-{}
+{
+  "char_fisherman": {
+    "file": "./assets/sprites/char_fisherman.png",
+    "width": 581,
+    "height": 768
+  },
+  "char_elder": {
+    "file": "./assets/sprites/char_elder.png",
+    "width": 437,
+    "height": 753
+  },
+  "char_woman": {
+    "file": "./assets/sprites/char_woman.png",
+    "width": 551,
+    "height": 765
+  },
+  "char_child": {
+    "file": "./assets/sprites/char_child.png",
+    "width": 412,
+    "height": 648
+  },
+  "prop_peachtree": {
+    "file": "./assets/sprites/prop_peachtree.png",
+    "width": 754,
+    "height": 664
+  },
+  "prop_house": {
+    "file": "./assets/sprites/prop_house.png",
+    "width": 754,
+    "height": 613
+  },
+  "prop_cave": {
+    "file": "./assets/sprites/prop_cave.png",
+    "width": 749,
+    "height": 593
+  },
+  "prop_boat": {
+    "file": "./assets/sprites/prop_boat.png",
+    "width": 777,
+    "height": 417
+  }
+}
