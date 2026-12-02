@@ -38,5 +38,55 @@
     "file": "./assets/sprites/prop_boat.png",
     "width": 777,
     "height": 417
+  },
+  "prop_rooster": {
+    "file": "./assets/sprites/prop_rooster.png",
+    "width": 668,
+    "height": 618
+  },
+  "prop_dog": {
+    "file": "./assets/sprites/prop_dog.png",
+    "width": 620,
+    "height": 544
+  },
+  "prop_mulberry": {
+    "file": "./assets/sprites/prop_mulberry.png",
+    "width": 737,
+    "height": 712
+  },
+  "prop_lotus": {
+    "file": "./assets/sprites/prop_lotus.png",
+    "width": 743,
+    "height": 602
+  },
+  "char_scholar": {
+    "file": "./assets/sprites/char_scholar.png",
+    "width": 573,
+    "height": 729
+  },
+  "prop_buffalo": {
+    "file": "./assets/sprites/prop_buffalo.png",
+    "width": 762,
+    "height": 565
+  },
+  "char_farmer": {
+    "file": "./assets/sprites/char_farmer.png",
+    "width": 620,
+    "height": 760
+  },
+  "char_porter": {
+    "file": "./assets/sprites/char_porter.png",
+    "width": 743,
+    "height": 743
+  },
+  "prop_winejars": {
+    "file": "./assets/sprites/prop_winejars.png",
+    "width": 725,
+    "height": 546
+  },
+  "prop_fishnet": {
+    "file": "./assets/sprites/prop_fishnet.png",
+    "width": 731,
+    "height": 575
   }
 }
