@@ -32,9 +32,21 @@
   .card p { margin: 0; font-size: 13px; line-height: 1.8; color: rgba(246,238,220,0.86); }
   .card .close { position: absolute; right: 10px; top: 8px; border: 0; background: transparent; color: rgba(246,238,220,0.6); font-size: 17px; cursor: pointer; }
   .hint { position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 4; font-size: 11.5px; color: rgba(246,238,220,0.55); letter-spacing: 0.12em; pointer-events: none; }
+  .narrate { position: fixed; right: 14px; top: calc(14px + env(safe-area-inset-top, 0px)); z-index: 9; width: min(292px, 74vw); padding: 10px 12px; border-radius: 14px; background: linear-gradient(160deg, rgba(38,28,18,0.9), rgba(24,17,11,0.92)); border: 1px solid rgba(223,180,84,0.4); box-shadow: 0 14px 34px rgba(0,0,0,0.45); backdrop-filter: blur(8px); }
+  .narrate .nrow { display: flex; align-items: center; gap: 9px; }
+  .narrate .nbtn { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid rgba(255,220,160,0.55); background: #b83226; color: #fdf6e3; font-size: 16px; cursor: pointer; line-height: 1; }
+  .narrate .nlabel { font-size: 12px; letter-spacing: 0.22em; color: #dfb454; font-weight: 800; }
+  .narrate .nsent { flex: 1; min-width: 0; font-size: 12px; line-height: 1.5; color: rgba(246,238,220,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .narrate .nsliders { display: none; margin-top: 9px; }
+  .narrate.open .nsliders { display: block; }
+  .narrate .nsliders label { display: flex; align-items: center; gap: 8px; font-size: 11px; color: rgba(246,238,220,0.7); margin-top: 6px; }
+  .narrate .nsliders label span { flex: none; width: 30px; letter-spacing: 0.08em; }
+  .narrate .nsliders label b { flex: none; width: 34px; text-align: right; color: #dfb454; font-weight: 700; }
+  .narrate input[type="range"] { flex: 1; accent-color: #b83226; height: 22px; }
   .loading { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: #171410; transition: opacity .5s; }
   .loading.hide { opacity: 0; pointer-events: none; }
   .loading div { text-align: center; color: #dfb454; letter-spacing: 0.3em; font-size: 13px; }
+  @media (min-width: 761px) { .textpanel { top: 200px; } }
   @media (max-width: 760px) { .textpanel { top: auto; bottom: 128px; right: 10px; width: min(270px, 72vw); padding: 12px 14px; } .textpanel p { font-size: 12px; line-height: 1.7; } .hint { display: none; } .card { bottom: 128px; } }
 </style>
 <script type="importmap">
@@ -53,6 +65,19 @@
   <h1>桃 花 源 记</h1>
   <p>晋 · 陶渊明</p>
 </header>
+<div class="narrate" id="narrate">
+  <div class="nrow">
+    <button class="nbtn" id="n-play" aria-label="朗读本页">▶</button>
+    <div>
+      <div class="nlabel">朗 读 本 页</div>
+      <div class="nsent" id="n-sent">点 ▶ 听本页原文</div>
+    </div>
+  </div>
+  <div class="nsliders">
+    <label><span>进度</span><input type="range" id="n-prog" min="0" max="100" value="0" step="0.5"><b id="n-prog-t">0%</b></label>
+    <label><span>语速</span><input type="range" id="n-rate" min="0.5" max="2" value="1" step="0.25"><b id="n-rate-t">1.0×</b></label>
+  </div>
+</div>
 <aside class="textpanel" id="textpanel">
   <div class="plabel" id="p-label"></div>
   <h2 id="p-title"></h2>

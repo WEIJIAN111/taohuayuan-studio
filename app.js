@@ -31304,7 +31304,10 @@ var book = null;
 PAGES.forEach((p, i) => {
   const b = document.createElement("button");
   b.textContent = p.label;
-  b.addEventListener("click", () => book?.turnToPage(i));
+  b.addEventListener("click", () => {
+    stopNarration();
+    book?.turnToPage(i);
+  });
   strip.appendChild(b);
 });
 function syncUI(idx) {
@@ -31316,13 +31319,152 @@ function syncUI(idx) {
   document.getElementById("btn-prev").disabled = idx <= 0;
   document.getElementById("btn-next").disabled = idx >= PAGES.length - 1;
   card.classList.remove("show");
+  setNarrationPage(idx);
 }
-document.getElementById("btn-prev").addEventListener("click", () => book?.prev());
-document.getElementById("btn-next").addEventListener("click", () => book?.next());
+document.getElementById("btn-prev").addEventListener("click", () => {
+  stopNarration();
+  book?.prev();
+});
+document.getElementById("btn-next").addEventListener("click", () => {
+  stopNarration();
+  book?.next();
+});
 document.getElementById("card-close").addEventListener("click", () => card.classList.remove("show"));
 window.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowRight") book?.next();
-  if (e.key === "ArrowLeft") book?.prev();
+  if (e.key === "ArrowRight") {
+    stopNarration();
+    book?.next();
+  }
+  if (e.key === "ArrowLeft") {
+    stopNarration();
+    book?.prev();
+  }
+});
+var synth = window.speechSynthesis || null;
+var nBox = document.getElementById("narrate");
+var nPlay = document.getElementById("n-play");
+var nSent = document.getElementById("n-sent");
+var nProg = document.getElementById("n-prog");
+var nProgT = document.getElementById("n-prog-t");
+var nRate = document.getElementById("n-rate");
+var nRateT = document.getElementById("n-rate-t");
+var narr = { page: 0, sents: [], idx: 0, playing: false, paused: false, rate: 1, token: 0 };
+function splitSentences(paragraphs) {
+  const out = [];
+  for (const p of paragraphs) {
+    const parts = p.match(/[^。！？；]+[。！？；]?/g) || [p];
+    for (const s of parts) {
+      const t = s.trim();
+      if (t) out.push(t);
+    }
+  }
+  return out;
+}
+function zhVoice() {
+  if (!synth) return null;
+  const vs = synth.getVoices();
+  return vs.find((v) => /^zh[-_]CN/i.test(v.lang)) || vs.find((v) => /^zh/i.test(v.lang)) || null;
+}
+if (synth && synth.onvoiceschanged !== void 0) synth.onvoiceschanged = () => {
+};
+function narrUI() {
+  nPlay.textContent = narr.playing && !narr.paused ? "\u23F8" : "\u25B6";
+  const total = Math.max(1, narr.sents.length);
+  const pct = narr.sents.length ? Math.round(narr.idx / total * 100) : 0;
+  if (document.activeElement !== nProg) nProg.value = String(narr.playing || narr.idx > 0 ? pct : 0);
+  nProgT.textContent = (narr.playing || narr.idx > 0 ? pct : 0) + "%";
+  nSent.textContent = narr.sents.length && (narr.playing || narr.idx > 0) ? narr.sents[Math.min(narr.idx, narr.sents.length - 1)] : "\u70B9 \u25B6 \u542C\u672C\u9875\u539F\u6587";
+}
+function speakCurrent() {
+  if (!synth) {
+    nSent.textContent = "\u6B64\u8BBE\u5907\u4E0D\u652F\u6301\u8BED\u97F3\u6717\u8BFB";
+    return;
+  }
+  if (narr.idx >= narr.sents.length) {
+    narr.playing = false;
+    narr.idx = 0;
+    narrUI();
+    return;
+  }
+  const token = ++narr.token;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(narr.sents[narr.idx]);
+  u.lang = "zh-CN";
+  const v = zhVoice();
+  if (v) u.voice = v;
+  u.rate = narr.rate;
+  u.onend = () => {
+    if (token !== narr.token || !narr.playing) return;
+    narr.idx++;
+    if (narr.idx >= narr.sents.length) {
+      narr.playing = false;
+      narr.idx = 0;
+    }
+    narrUI();
+    if (narr.playing) speakCurrent();
+  };
+  u.onerror = (ev) => {
+    if (token !== narr.token) return;
+    narr.playing = false;
+    narrUI();
+    if (["synthesis-failed", "language-unavailable", "voice-unavailable", "synthesis-unavailable"].includes(ev.error)) nSent.textContent = "\u6B64\u6D4F\u89C8\u5668\u8BED\u97F3\u4E0D\u53EF\u7528\uFF0C\u8BF7\u7528 Safari \u6216 Chrome \u6253\u5F00";
+  };
+  narr.paused = false;
+  synth.speak(u);
+  narrUI();
+}
+function stopNarration(reset = true) {
+  narr.token++;
+  if (synth) synth.cancel();
+  narr.playing = false;
+  narr.paused = false;
+  if (reset) narr.idx = 0;
+  narrUI();
+}
+function setNarrationPage(idx) {
+  stopNarration();
+  narr.page = idx;
+  narr.sents = splitSentences(PAGES[idx].paragraphs);
+  narr.idx = 0;
+  narrUI();
+}
+nPlay.addEventListener("click", () => {
+  nBox.classList.add("open");
+  if (!synth) {
+    nSent.textContent = "\u6B64\u8BBE\u5907\u4E0D\u652F\u6301\u8BED\u97F3\u6717\u8BFB";
+    return;
+  }
+  if (narr.playing && !narr.paused) {
+    narr.paused = true;
+    synth.pause();
+    narrUI();
+    return;
+  }
+  if (narr.playing && narr.paused) {
+    narr.paused = false;
+    synth.resume();
+    narrUI();
+    return;
+  }
+  narr.playing = true;
+  speakCurrent();
+});
+nProg.addEventListener("input", () => {
+  const frac = Number(nProg.value) / 100;
+  nProgT.textContent = Math.round(frac * 100) + "%";
+  narr.idx = Math.min(narr.sents.length - 1, Math.floor(frac * narr.sents.length));
+  if (narr.sents.length) nSent.textContent = narr.sents[narr.idx];
+});
+nProg.addEventListener("change", () => {
+  if (narr.playing) {
+    narr.paused = false;
+    speakCurrent();
+  } else narrUI();
+});
+nRate.addEventListener("input", () => {
+  narr.rate = Number(nRate.value);
+  nRateT.textContent = narr.rate.toFixed(2).replace(/0$/, "") + "\xD7";
+  if (narr.playing && !narr.paused) speakCurrent();
 });
 book = await createBookStage({
   container: document.getElementById("stage"),
