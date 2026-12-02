@@ -13235,69 +13235,6 @@ var BoxGeometry = class _BoxGeometry extends BufferGeometry {
     return new _BoxGeometry(data.width, data.height, data.depth, data.widthSegments, data.heightSegments, data.depthSegments);
   }
 };
-var CircleGeometry = class _CircleGeometry extends BufferGeometry {
-  /**
-   * Constructs a new circle geometry.
-   *
-   * @param {number} [radius=1] - Radius of the circle.
-   * @param {number} [segments=32] - Number of segments (triangles), minimum = `3`.
-   * @param {number} [thetaStart=0] - Start angle for first segment in radians.
-   * @param {number} [thetaLength=Math.PI*2] - The central angle, often called theta,
-   * of the circular sector in radians. The default value results in a complete circle.
-   */
-  constructor(radius = 1, segments = 32, thetaStart = 0, thetaLength = Math.PI * 2) {
-    super();
-    this.type = "CircleGeometry";
-    this.parameters = {
-      radius,
-      segments,
-      thetaStart,
-      thetaLength
-    };
-    segments = Math.max(3, segments);
-    const indices = [];
-    const vertices = [];
-    const normals = [];
-    const uvs = [];
-    const vertex2 = new Vector3();
-    const uv = new Vector2();
-    vertices.push(0, 0, 0);
-    normals.push(0, 0, 1);
-    uvs.push(0.5, 0.5);
-    for (let s = 0, i = 3; s <= segments; s++, i += 3) {
-      const segment = thetaStart + s / segments * thetaLength;
-      vertex2.x = radius * Math.cos(segment);
-      vertex2.y = radius * Math.sin(segment);
-      vertices.push(vertex2.x, vertex2.y, vertex2.z);
-      normals.push(0, 0, 1);
-      uv.x = (vertices[i] / radius + 1) / 2;
-      uv.y = (vertices[i + 1] / radius + 1) / 2;
-      uvs.push(uv.x, uv.y);
-    }
-    for (let i = 1; i <= segments; i++) {
-      indices.push(i, i + 1, 0);
-    }
-    this.setIndex(indices);
-    this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
-    this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
-    this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
-  }
-  copy(source) {
-    super.copy(source);
-    this.parameters = Object.assign({}, source.parameters);
-    return this;
-  }
-  /**
-   * Factory method for creating an instance of this class from the given
-   * JSON object.
-   *
-   * @param {Object} data - A JSON object representing the serialized geometry.
-   * @return {CircleGeometry} A new instance.
-   */
-  static fromJSON(data) {
-    return new _CircleGeometry(data.radius, data.segments, data.thetaStart, data.thetaLength);
-  }
-};
 var PolyhedronGeometry = class _PolyhedronGeometry extends BufferGeometry {
   /**
    * Constructs a new polyhedron geometry.
@@ -30336,37 +30273,6 @@ function addSpritePop(parent, anims, actors, key, {
   });
   return pivot;
 }
-function addSmokePuffs(parent, anims, { x, y, z, count = 5, color = "#faf4e6" } = {}) {
-  const grp = new Group();
-  const puffs = [];
-  const geo = new CircleGeometry(0.28, 10);
-  const matBase = new MeshStandardMaterial({ color, roughness: 0.95, transparent: true, opacity: 0.85, side: DoubleSide });
-  for (let i = 0; i < count; i++) {
-    const m = new Mesh(geo, matBase.clone());
-    grp.add(m);
-    puffs.push({ mesh: m, offset: i / count });
-  }
-  parent.add(grp);
-  anims.push({
-    type: "smoke",
-    node: grp,
-    puffs,
-    setFold(p) {
-      const lp = MathUtils.clamp((p - 0.55) / 0.45, 0, 1);
-      grp.visible = lp > 0.05;
-      grp.scale.setScalar(Math.max(0.01, lp));
-    },
-    updateMotion(t) {
-      for (const pf of puffs) {
-        const u = (t * 0.28 + pf.offset) % 1;
-        pf.mesh.position.set(x + Math.sin(u * Math.PI * 2 + pf.offset * 6) * 0.26 + u * 0.45, y + u * 2.15, z - u * 0.25);
-        const sc = 0.42 + u * 1.15;
-        pf.mesh.scale.set(sc * 1.15, sc * 0.88, 1);
-        pf.mesh.material.opacity = Math.sin(u * Math.PI) * 0.78;
-      }
-    }
-  });
-}
 function addLightboxGlow(parent, anims, { x = 0, y = 2.2, z = -3.8, color = "#ffbd59", intensity = 2.4, distance = 14 } = {}) {
   const light = new PointLight(color, intensity, distance, 1.4);
   light.position.set(x, y, z);
@@ -30726,6 +30632,72 @@ function drawTable() {
   });
   return a.canvas;
 }
+function drawGrass() {
+  const a = createPapercutArtist(300, 170);
+  a.ink((g) => {
+    const greens = ["#5d7d4f", "#6d8f57", "#4c6b41"];
+    for (let i = 0; i < 26; i++) {
+      const x = 18 + i * 11 + i % 3 * 3, sway = (i % 5 - 2) * 7, h = 78 + i % 4 * 22;
+      g.strokeStyle = greens[i % 3];
+      g.lineWidth = 6;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(x, 168);
+      g.quadraticCurveTo(x + sway * 0.4, 168 - h * 0.6, x + sway, 168 - h);
+      g.stroke();
+    }
+    const cols = ["#f2a7bb", "#fdf6e3", "#e88ca0"];
+    for (let i = 0; i < 7; i++) {
+      const x = 36 + i * 38, y = 96 + i % 3 * 20;
+      g.fillStyle = cols[i % 3];
+      for (let p = 0; p < 5; p++) {
+        const ang = p / 5 * Math.PI * 2;
+        g.beginPath();
+        g.ellipse(x + Math.cos(ang) * 8, y + Math.sin(ang) * 8, 7, 7, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = "#dfb454";
+      g.beginPath();
+      g.arc(x, y, 4.5, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+  return a.canvas;
+}
+var _grassCanvas = null;
+function grassCanvas() {
+  if (!_grassCanvas) _grassCanvas = drawGrass();
+  return _grassCanvas;
+}
+function drawRibbon() {
+  const a = createPapercutArtist(120, 300);
+  a.ink((g) => {
+    g.fillStyle = "#b83226";
+    g.beginPath();
+    g.moveTo(38, 10);
+    g.lineTo(82, 10);
+    g.lineTo(76, 130);
+    g.quadraticCurveTo(60, 108, 46, 132);
+    g.closePath();
+    g.fill();
+    g.fillStyle = "#d0483a";
+    g.beginPath();
+    g.moveTo(52, 10);
+    g.lineTo(68, 10);
+    g.lineTo(64, 96);
+    g.quadraticCurveTo(58, 84, 52, 98);
+    g.closePath();
+    g.fill();
+    g.fillStyle = "#8f2318";
+    g.fillRect(30, 0, 60, 16);
+  });
+  return a.canvas;
+}
+var _ribbonCanvas = null;
+function ribbonCanvas() {
+  if (!_ribbonCanvas) _ribbonCanvas = drawRibbon();
+  return _ribbonCanvas;
+}
 var PageKit = class {
   constructor() {
     this.root = new Group();
@@ -30748,6 +30720,12 @@ var PageKit = class {
     this.root.add(pivot);
     if (sway) this.swayers.push({ pivot, phase: x * 1.3 + z, amp: sway });
     return pivot;
+  }
+  grass(x, z, s = 1) {
+    return this.canvasCard(grassCanvas(), { x, z, height: 0.55 * s, sway: 0.05 });
+  }
+  ribbon(x, z) {
+    return this.canvasCard(ribbonCanvas(), { x, z, height: 0.85 });
   }
   disc(w, d, color, x, z, opacity = 0.92) {
     const m = new Mesh(new PlaneGeometry(w, d), new MeshStandardMaterial({ color, roughness: 0.95, transparent: true, opacity }));
@@ -30788,9 +30766,6 @@ var PageKit = class {
   glow(x, y, z, intensity = 2.6) {
     addLightboxGlow(this.root, this.anims, { x, y, z, color: "#ffbd59", intensity, distance: 13 });
   }
-  smoke(x, y, z) {
-    addSmokePuffs(this.root, this.anims, { x, y, z, count: 5, color: "#f3e9d2" });
-  }
   finish() {
     const { root, anims, actors, swayers, petals } = this;
     return {
@@ -30818,7 +30793,14 @@ var HS = {
   woman: { badge: "\u4EBA\u7269", title: "\u6751\u4E2D\u5987\u4EBA", body: "\u7537\u5973\u8863\u7740\uFF0C\u6089\u5982\u5916\u4EBA\u3002\u624B\u91CC\u662F\u521A\u6458\u7684\u6843\u82B1\u3002" },
   child: { badge: "\u4EBA\u7269", title: "\u5782\u9AEB\u5C0F\u513F", body: "\u9EC4\u53D1\u5782\u9AEB\uFF0C\u5E76\u6021\u7136\u81EA\u4E50\u3002" },
   cave: { badge: "\u573A\u666F", title: "\u5C71\u6709\u5C0F\u53E3", body: "\u5C71\u6709\u5C0F\u53E3\uFF0C\u4EFF\u4F5B\u82E5\u6709\u5149\u3002\u521D\u6781\u72ED\uFF0C\u624D\u901A\u4EBA\u3002" },
-  house: { badge: "\u573A\u666F", title: "\u5C4B\u820D\u4FE8\u7136", body: "\u571F\u5730\u5E73\u65F7\uFF0C\u5C4B\u820D\u4FE8\u7136\uFF0C\u6709\u826F\u7530\u3001\u7F8E\u6C60\u3001\u6851\u7AF9\u4E4B\u5C5E\u3002" }
+  house: { badge: "\u573A\u666F", title: "\u5C4B\u820D\u4FE8\u7136", body: "\u571F\u5730\u5E73\u65F7\uFF0C\u5C4B\u820D\u4FE8\u7136\uFF0C\u6709\u826F\u7530\u3001\u7F8E\u6C60\u3001\u6851\u7AF9\u4E4B\u5C5E\u3002" },
+  farmer: { badge: "\u4EBA\u7269", title: "\u5F80\u6765\u79CD\u4F5C", body: "\u5176\u4E2D\u5F80\u6765\u79CD\u4F5C\uFF0C\u7537\u5973\u8863\u7740\uFF0C\u6089\u5982\u5916\u4EBA\u3002" },
+  porter: { badge: "\u4EBA\u7269", title: "\u6311\u62C5\u7684\u6751\u4EBA", body: "\u7387\u59BB\u5B50\u9091\u4EBA\u6765\u6B64\u7EDD\u5883\u2014\u2014\u6751\u4E2D\u95FB\u6709\u6B64\u4EBA\uFF0C\u54B8\u6765\u95EE\u8BAF\u3002" },
+  animals: { badge: "\u573A\u666F", title: "\u9E21\u72AC\u76F8\u95FB", body: "\u9621\u964C\u4EA4\u901A\uFF0C\u9E21\u72AC\u76F8\u95FB\u3002" },
+  lotus: { badge: "\u573A\u666F", title: "\u7F8E\u6C60", body: "\u6709\u826F\u7530\u3001\u7F8E\u6C60\u3001\u6851\u7AF9\u4E4B\u5C5E\u3002" },
+  mulberry: { badge: "\u573A\u666F", title: "\u6851\u7AF9\u4E4B\u5C5E", body: "\u6709\u826F\u7530\u3001\u7F8E\u6C60\u3001\u6851\u7AF9\u4E4B\u5C5E\u3002" },
+  scholar: { badge: "\u4EBA\u7269", title: "\u5218\u5B50\u9AA5", body: "\u5357\u9633\u5218\u5B50\u9AA5\uFF0C\u9AD8\u5C1A\u58EB\u4E5F\uFF0C\u95FB\u4E4B\uFF0C\u6B23\u7136\u89C4\u5F80\u3002\u672A\u679C\uFF0C\u5BFB\u75C5\u7EC8\u3002\u540E\u9042\u65E0\u95EE\u6D25\u8005\u3002" },
+  marks: { badge: "\u573A\u666F", title: "\u5904\u5904\u5FD7\u4E4B", body: "\u4FBF\u6276\u5411\u8DEF\uFF0C\u5904\u5904\u5FD7\u4E4B\u3002\u5BFB\u5411\u6240\u5FD7\uFF0C\u9042\u8FF7\uFF0C\u4E0D\u590D\u5F97\u8DEF\u3002" }
 };
 function buildPageScene(pageIdx) {
   const k = new PageKit();
@@ -30829,9 +30811,15 @@ function buildPageScene(pageIdx) {
       k.disc(13, 1.8, "#c9a66b", 2.5, 0.4, 0.85);
       k.sprite("prop_boat", { x: -3.6, z: 4.4, height: 1.7 });
       k.sprite("char_fisherman", { x: -5.9, z: 1.1, height: 2.6, hotspot: HS.fisher });
+      k.sprite("prop_fishnet", { x: 7.6, z: 3.2, height: 1.5, hotspot: { badge: "\u573A\u666F", title: "\u6355\u9C7C\u4E3A\u4E1A", body: "\u664B\u592A\u5143\u4E2D\uFF0C\u6B66\u9675\u4EBA\u6355\u9C7C\u4E3A\u4E1A\u3002" } });
       k.sprite("prop_peachtree", { x: 4.6, z: 0.2, height: 3.4, sway: 0.02 });
       k.sprite("prop_peachtree", { x: 7.6, z: 2.6, height: 2.7, sway: 0.024 });
+      k.sprite("prop_peachtree", { x: -8.8, z: 0.6, height: 2.9, sway: 0.022 });
       k.canvasCard(drawBamboo(), { x: -8.6, z: -2.6, height: 3.6, sway: 0.03 });
+      k.grass(-2.2, 0.6);
+      k.grass(1.8, 0.9, 1.15);
+      k.grass(6.2, 0.4, 0.9);
+      k.grass(-7.8, 2.2, 1.05);
       k.makePetals(10, 10);
       break;
     }
@@ -30844,35 +30832,56 @@ function buildPageScene(pageIdx) {
       k.sprite("prop_peachtree", { x: 3.4, z: -3.2, height: 3.5, sway: 0.02 });
       k.sprite("prop_peachtree", { x: 7, z: -1, height: 3, sway: 0.026 });
       k.sprite("prop_peachtree", { x: 6.2, z: 2.8, height: 2.5, sway: 0.022 });
+      k.sprite("prop_peachtree", { x: -7.6, z: 2.6, height: 2.6, sway: 0.02 });
       k.sprite("char_fisherman", { x: -0.6, z: 1.4, height: 2.6, hotspot: HS.fisher });
-      k.makePetals(30, 13);
+      k.grass(-4.6, 0.8, 1.2);
+      k.grass(2.4, 0.6);
+      k.grass(5.2, 1.2, 1.1);
+      k.grass(-1.8, 2.8, 0.95);
+      k.grass(-6.2, 3.4, 1.05);
+      k.grass(3.9, 3.2);
+      k.makePetals(32, 13);
       break;
     }
     case 2: {
       k.backdrop("#2c3550");
       k.disc(10.5, 4.4, TEAL, 2.6, 4.6);
+      k.disc(3.2, 5.2, TEAL, -1.8, 1.8, 0.85);
       k.sprite("prop_cave", { x: -3.8, z: -2.8, height: 4.6, hotspot: HS.cave });
       k.glow(-3.8, 1.1, -2.2, 3.4);
       k.sprite("prop_boat", { x: 5, z: 4.7, height: 1.4 });
       k.sprite("char_fisherman", { x: 0.6, z: 0.6, height: 2.6, hotspot: HS.fisher });
       k.sprite("prop_peachtree", { x: 6.4, z: -2.4, height: 3, sway: 0.02 });
       k.sprite("prop_peachtree", { x: -8.2, z: 0.8, height: 2.6, sway: 0.022 });
+      k.grass(2.8, 0.8);
+      k.grass(-6.9, 1.8, 0.9);
+      k.grass(4.9, 1.4, 1.05);
       k.makePetals(8, 9);
       break;
     }
     case 3: {
       k.backdrop("#5a6e52");
       k.disc(16, 5.6, "#77894f", 0.5, -2.2);
-      k.disc(7.5, 2.8, "#d9b84a", -6.2, 2.6, 0.8);
-      k.disc(6.5, 2.6, TEAL, 6.8, 2.2, 0.9);
+      k.disc(1.5, 11.5, "#c9a66b", 0.4, 1.2, 0.9);
+      k.disc(15.5, 1.4, "#c9a66b", 0.2, 0.9, 0.9);
+      k.disc(7.5, 3.1, "#d9b84a", -6, 2.9, 0.88);
+      for (let i = 0; i < 4; i++) k.disc(7.5, 0.16, "#a8823a", -6, 1.9 + i * 0.68, 0.75);
+      k.disc(6.8, 3, TEAL, 6.6, 2.9, 0.92);
       k.sprite("prop_house", { x: 0.2, z: -4, height: 3.5, hotspot: HS.house });
       k.sprite("prop_house", { x: -5.9, z: -3.4, height: 2.5 });
       k.sprite("prop_house", { x: 6.1, z: -3.6, height: 2.7, rotY: Math.PI });
-      k.sprite("char_elder", { x: -1.7, z: 0.7, height: 2.5, hotspot: HS.elder });
-      k.sprite("char_woman", { x: 2.6, z: 1.1, height: 2.4, hotspot: HS.woman });
-      k.sprite("char_child", { x: 4.4, z: 2.3, height: 1.55, hotspot: HS.child });
-      k.sprite("prop_peachtree", { x: -8.3, z: -0.8, height: 3.2, sway: 0.02 });
-      k.canvasCard(drawBamboo(), { x: 8.6, z: -1.4, height: 3.4, sway: 0.03 });
+      k.sprite("prop_lotus", { x: 6.6, z: 2.6, height: 1.35, hotspot: HS.lotus });
+      k.sprite("prop_mulberry", { x: -8.6, z: -1.6, height: 3.3, sway: 0.018, hotspot: HS.mulberry });
+      k.canvasCard(drawBamboo(), { x: 8.8, z: -1.2, height: 3.4, sway: 0.03 });
+      k.sprite("char_farmer", { x: -6.1, z: 2.2, height: 2.35, hotspot: HS.farmer });
+      k.sprite("prop_buffalo", { x: -3.1, z: 4.4, height: 1.35 });
+      k.sprite("char_porter", { x: 1.9, z: 0.1, height: 2.3, hotspot: HS.porter });
+      k.sprite("char_elder", { x: -1.9, z: 0.9, height: 2.5, hotspot: HS.elder });
+      k.sprite("char_woman", { x: 3.9, z: 1.3, height: 2.4, hotspot: HS.woman });
+      k.sprite("char_child", { x: 5.2, z: 3.4, height: 1.55, hotspot: HS.child });
+      k.sprite("prop_rooster", { x: -3.6, z: 3.6, height: 0.85, hotspot: HS.animals });
+      k.sprite("prop_dog", { x: 2.9, z: 3.8, height: 0.8, hotspot: HS.animals });
+      k.sprite("prop_peachtree", { x: -8.3, z: -4.2, height: 3, sway: 0.02 });
       k.makePetals(12, 12);
       break;
     }
@@ -30881,13 +30890,18 @@ function buildPageScene(pageIdx) {
       k.disc(15, 6, "#a8874f", 0, 0.5, 0.9);
       k.sprite("prop_house", { x: 0.2, z: -4.6, height: 3.9, hotspot: HS.house });
       k.glow(0.2, 2.2, -4, 2.4);
-      k.canvasCard(drawTable(), { x: 0.4, z: 1.2, height: 1.15 });
-      k.sprite("char_elder", { x: -2.1, z: 0.5, height: 2.6, hotspot: HS.elder });
-      k.sprite("char_fisherman", { x: 3, z: 0.5, height: 2.6, rotY: Math.PI, hotspot: HS.fisher });
-      k.sprite("char_woman", { x: -4.9, z: 1.9, height: 2.35, hotspot: HS.woman });
-      k.sprite("char_child", { x: 5.3, z: 2.1, height: 1.55, hotspot: HS.child });
-      k.sprite("prop_peachtree", { x: -8, z: -1.8, height: 3.3, sway: 0.02 });
-      k.sprite("prop_peachtree", { x: 8.2, z: -1.6, height: 3, sway: 0.022 });
+      k.canvasCard(drawTable(), { x: 0.4, z: 1.2, height: 1.45 });
+      k.sprite("prop_winejars", { x: -2.2, z: 2.3, height: 1, hotspot: { badge: "\u573A\u666F", title: "\u7686\u51FA\u9152\u98DF", body: "\u4F59\u4EBA\u5404\u590D\u5EF6\u81F3\u5176\u5BB6\uFF0C\u7686\u51FA\u9152\u98DF\u3002\u505C\u6570\u65E5\uFF0C\u8F9E\u53BB\u3002" } });
+      k.sprite("char_elder", { x: -2.3, z: 0.4, height: 2.6, hotspot: HS.elder });
+      k.sprite("char_fisherman", { x: 3.1, z: 0.4, height: 2.6, rotY: Math.PI, hotspot: HS.fisher });
+      k.sprite("char_woman", { x: -5.1, z: 1.7, height: 2.35, hotspot: HS.woman });
+      k.sprite("char_porter", { x: 5.6, z: 1.6, height: 2.3, rotY: Math.PI, hotspot: HS.porter });
+      k.sprite("char_farmer", { x: -6.9, z: -0.6, height: 2.35, hotspot: HS.farmer });
+      k.sprite("char_child", { x: 6.9, z: 3.1, height: 1.55, hotspot: HS.child });
+      k.sprite("prop_rooster", { x: 4.6, z: 3.3, height: 0.85, hotspot: { badge: "\u573A\u666F", title: "\u6740\u9E21\u4F5C\u98DF", body: "\u4FBF\u8981\u8FD8\u5BB6\uFF0C\u8BBE\u9152\u6740\u9E21\u4F5C\u98DF\u3002" } });
+      k.sprite("prop_dog", { x: -4.4, z: 3.6, height: 0.8 });
+      k.sprite("prop_peachtree", { x: -8.2, z: -2, height: 3.3, sway: 0.02 });
+      k.sprite("prop_peachtree", { x: 8.4, z: -1.8, height: 3, sway: 0.022 });
       break;
     }
     case 5: {
@@ -30897,9 +30911,31 @@ function buildPageScene(pageIdx) {
       k.sprite("prop_house", { x: 0.6, z: -4.7, height: 2 });
       k.sprite("prop_boat", { x: -1.2, z: 4, height: 1.6 });
       k.sprite("char_fisherman", { x: -3.1, z: 2.2, height: 2.5, hotspot: HS.fisher });
-      k.sprite("prop_peachtree", { x: 2.8, z: 0.4, height: 3.2, sway: 0.02, hotspot: { badge: "\u573A\u666F", title: "\u5904\u5904\u5FD7\u4E4B", body: "\u4FBF\u6276\u5411\u8DEF\uFF0C\u5904\u5904\u5FD7\u4E4B\u3002\u592A\u5B88\u9063\u4EBA\u968F\u5176\u5F80\uFF0C\u5BFB\u5411\u6240\u5FD7\uFF0C\u9042\u8FF7\uFF0C\u4E0D\u590D\u5F97\u8DEF\u3002" } });
-      k.sprite("prop_peachtree", { x: 6.9, z: 2.4, height: 2.6, sway: 0.024 });
+      k.sprite("char_farmer", { x: 1.1, z: 2.3, height: 2.35, rotY: Math.PI, hotspot: { badge: "\u4EBA\u7269", title: "\u592A\u5B88\u9063\u4EBA", body: "\u592A\u5B88\u5373\u9063\u4EBA\u968F\u5176\u5F80\uFF0C\u5BFB\u5411\u6240\u5FD7\uFF0C\u9042\u8FF7\uFF0C\u4E0D\u590D\u5F97\u8DEF\u3002" } });
+      k.sprite("prop_peachtree", { x: 3, z: 0.4, height: 3.2, sway: 0.02, hotspot: HS.marks });
+      k.ribbon(3.35, 0.75);
+      k.sprite("prop_peachtree", { x: 7, z: 2.4, height: 2.6, sway: 0.024 });
+      k.ribbon(7.3, 2.75);
+      k.grass(-6.2, 1.4, 0.9);
+      k.grass(5.6, 0.2, 1);
       k.makePetals(7, 9);
+      break;
+    }
+    case 6: {
+      k.backdrop("#2c3550");
+      k.disc(15, 5.6, TEAL, -2.5, 3.9);
+      k.disc(17, 5.2, "#46543e", 0, -1.9, 0.9);
+      k.disc(11, 1.7, "#c9a66b", 1.5, 1.2, 0.85);
+      k.sprite("char_scholar", { x: -0.8, z: 1, height: 2.7, hotspot: HS.scholar });
+      k.sprite("prop_peachtree", { x: 4.9, z: -0.6, height: 3.6, sway: 0.02 });
+      k.sprite("prop_peachtree", { x: 7.6, z: 2.2, height: 2.9, sway: 0.024 });
+      k.sprite("prop_peachtree", { x: -5.6, z: -1.2, height: 3.2, sway: 0.02 });
+      k.sprite("prop_peachtree", { x: -8.4, z: 2, height: 2.6, sway: 0.022 });
+      k.sprite("prop_boat", { x: -5.9, z: 4.4, height: 1.3 });
+      k.grass(2.6, 0.6);
+      k.grass(-3.4, 0.4, 1.1);
+      k.grass(6.4, 0.8, 0.9);
+      k.makePetals(9, 10);
       break;
     }
   }
@@ -30972,7 +31008,17 @@ var PAGES = [
     camera: [0, 12.5, 20.5],
     target: [-1, 1.2, 0.5],
     fov: 35,
-    paragraphs: ["\u65E2\u51FA\uFF0C\u5F97\u5176\u8239\uFF0C\u4FBF\u6276\u5411\u8DEF\uFF0C\u5904\u5904\u5FD7\u4E4B\u3002\u53CA\u90E1\u4E0B\uFF0C\u8BE3\u592A\u5B88\uFF0C\u8BF4\u5982\u6B64\u3002\u592A\u5B88\u5373\u9063\u4EBA\u968F\u5176\u5F80\uFF0C\u5BFB\u5411\u6240\u5FD7\uFF0C\u9042\u8FF7\uFF0C\u4E0D\u590D\u5F97\u8DEF\u3002", "\u5357\u9633\u5218\u5B50\u9AA5\uFF0C\u9AD8\u5C1A\u58EB\u4E5F\uFF0C\u95FB\u4E4B\uFF0C\u6B23\u7136\u89C4\u5F80\u3002\u672A\u679C\uFF0C\u5BFB\u75C5\u7EC8\u3002\u540E\u9042\u65E0\u95EE\u6D25\u8005\u3002"]
+    paragraphs: ["\u65E2\u51FA\uFF0C\u5F97\u5176\u8239\uFF0C\u4FBF\u6276\u5411\u8DEF\uFF0C\u5904\u5904\u5FD7\u4E4B\u3002\u53CA\u90E1\u4E0B\uFF0C\u8BE3\u592A\u5B88\uFF0C\u8BF4\u5982\u6B64\u3002\u592A\u5B88\u5373\u9063\u4EBA\u968F\u5176\u5F80\uFF0C\u5BFB\u5411\u6240\u5FD7\uFF0C\u9042\u8FF7\uFF0C\u4E0D\u590D\u5F97\u8DEF\u3002"]
+  },
+  {
+    id: "zijii",
+    label: "\u4E03 \xB7 \u65E0\u95EE\u6D25\u8005",
+    title: "\u6B23\u7136\u89C4\u5F80\uFF0C\u540E\u9042\u65E0\u95EE\u6D25\u8005",
+    lighting: "twilight",
+    camera: [0, 12.5, 20.5],
+    target: [0, 1.2, 0],
+    fov: 35,
+    paragraphs: ["\u5357\u9633\u5218\u5B50\u9AA5\uFF0C\u9AD8\u5C1A\u58EB\u4E5F\uFF0C\u95FB\u4E4B\uFF0C\u6B23\u7136\u89C4\u5F80\u3002\u672A\u679C\uFF0C\u5BFB\u75C5\u7EC8\u3002\u540E\u9042\u65E0\u95EE\u6D25\u8005\u3002"]
   }
 ];
 
